@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY client/package.json ./client/package.json
 COPY server/package.json ./server/package.json
-RUN npm ci --workspace=doskito-server --include-workspace-root --ignore-scripts
+RUN npm ci --workspace=doskito-server --ignore-scripts
 WORKDIR /app/server
 COPY server/prisma.config.ts server/tsconfig.json server/tsconfig.build.json server/eslint.config.js server/.prettierrc.json ./
 COPY server/prisma ./prisma
@@ -17,7 +17,7 @@ CMD ["npm", "run", "dev"]
 FROM development AS build
 RUN npm run build && npm prune --omit=dev --ignore-scripts --workspace=doskito-server
 
-FROM node:24.14.0-bookworm-slim AS production
+FROM node:24-alpine AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 COPY package.json ./

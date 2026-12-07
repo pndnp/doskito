@@ -29,7 +29,7 @@ services:
     build:
       context: .
       dockerfile: server/Dockerfile
-      target: production
+      target: runtime
     environment: *server-env
     ports:
       - "127.0.0.1:3001:3001"
@@ -44,7 +44,7 @@ services:
     build:
       context: .
       dockerfile: client/Dockerfile
-      target: production
+      target: runtime
     ports:
       - "127.0.0.1:9080:80"
     depends_on:

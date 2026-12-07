@@ -13,7 +13,7 @@ CMD ["npm", "run", "dev"]
 FROM development AS build
 RUN npm run build
 
-FROM nginx:1.29.7-alpine AS production
+FROM nginx:1.29.7-alpine AS runtime
 COPY client/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/client/dist /usr/share/nginx/html
 EXPOSE 80
