@@ -27,9 +27,15 @@ COPY --from=build /app/node_modules ./node_modules
 WORKDIR /app/server
 COPY --from=build /app/server/dist ./dist
 COPY server/prisma ./prisma
-COPY server/prisma.config.ts ./
 COPY server/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh
+RUN echo "DATABASE_URL=file:/tmp/prisma-build.db" > .env \
+    && npx prisma generate \
+    && rm .env \
+    && chmod +x /usr/local/bin/docker-entrypoint.sh \
+    && apk add --no-cache --virtual .gosu-downloader ca-certificates wget \
+    && wget -O /usr/local/bin/gosu "https://github.com/tianon/gosu/releases/download/1.17/gosu-amd64" \
+    && chmod +x /usr/local/bin/gosu \
+    && apk del .gosu-downloader
 EXPOSE 3001
 ENTRYPOINT ["docker-entrypoint.sh"]
 CMD ["node", "--enable-source-maps", "dist/index.js"]

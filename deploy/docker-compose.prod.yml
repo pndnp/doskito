@@ -12,6 +12,8 @@ services:
       - "127.0.0.1:3001:3001"
     volumes:
       - ./data:/app/data
+    environment:
+      DATABASE_URL: "file:/app/data/doskito.db"
     init: true
     stop_grace_period: 20s
     healthcheck:
