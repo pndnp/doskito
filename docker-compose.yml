@@ -21,38 +21,7 @@ x-server-healthcheck: &server-healthcheck
   retries: 12
   start_period: 15s
 
-# По умолчанию (docker compose up -d --build) поднимаются только прод-сервисы: server и web.
-# Dev-сервисы (server-dev, client) включаются профилем: docker compose --profile dev up -d --build
-
 services:
-  server:
-    build:
-      context: .
-      dockerfile: server/Dockerfile
-      target: runtime
-    environment: *server-env
-    ports:
-      - "127.0.0.1:3001:3001"
-    volumes:
-      - ./data:/app/data
-    init: true
-    stop_grace_period: 20s
-    healthcheck: *server-healthcheck
-    restart: unless-stopped
-
-  web:
-    build:
-      context: .
-      dockerfile: client/Dockerfile
-      target: runtime
-    ports:
-      - "127.0.0.1:9080:80"
-    depends_on:
-      server:
-        condition: service_healthy
-    stop_grace_period: 10s
-    restart: unless-stopped
-
   server-dev:
     profiles: ["dev"]
     build:

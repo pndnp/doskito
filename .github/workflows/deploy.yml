@@ -1,0 +1,88 @@
+name: Build & Push Images
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # ручной запуск
+
+permissions:
+  packages: write
+
+jobs:
+  build-server:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build server image
+        run: |
+          docker build -t ghcr.io/${{ github.repository }}/server:${{ github.sha }} \
+            -f server/Dockerfile \
+            --target runtime \
+            .
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push to GHCR
+        run: |
+          docker push ghcr.io/${{ github.repository }}/server:${{ github.sha }}
+          docker tag ghcr.io/${{ github.repository }}/server:${{ github.sha }} \
+            ghcr.io/${{ github.repository }}/server:latest
+          docker push ghcr.io/${{ github.repository }}/server:latest
+
+      - name: Prune old container versions (keep latest 10)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          gh api "repos/${{ github.repository }}/packages/container?package_name=server" \
+            --jq '.[].Metadata.Container.Tags[]' > /tmp/tags.txt || true
+          VERSIONS=$(gh api "repos/${{ github.repository }}/packages/container?package_name=server" --jq '.[].Id')
+          COUNT=$(echo "$VERSIONS" | wc -l)
+          if [ "$COUNT" -gt 10 ]; then
+            echo "$VERSIONS" | head -n $((COUNT - 10)) | while read -r vid; do
+              gh api -X DELETE "repos/${{ github.repository }}/packages/container/server/versions/$vid" >/dev/null || true
+            done
+            echo "Pruned $((COUNT - 10)) old server container version(s)"
+          fi
+
+  build-client:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build client image
+        run: |
+          docker build -t ghcr.io/${{ github.repository }}/client:${{ github.sha }} \
+            -f client/Dockerfile \
+            --target runtime \
+            .
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push to GHCR
+        run: |
+          docker push ghcr.io/${{ github.repository }}/client:${{ github.sha }}
+          docker tag ghcr.io/${{ github.repository }}/client:${{ github.sha }} \
+            ghcr.io/${{ github.repository }}/client:latest
+          docker push ghcr.io/${{ github.repository }}/client:latest
+
+      - name: Prune old container versions (keep latest 10)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          VERSIONS=$(gh api "repos/${{ github.repository }}/packages/container?package_name=client" --jq '.[].Id')
+          COUNT=$(echo "$VERSIONS" | grep -c .)
+          if [ "$COUNT" -gt 10 ] && [ "$COUNT" -gt 0 ]; then
+            echo "$VERSIONS" | head -n $((COUNT - 10)) | while read -r vid; do
+              gh api -X DELETE "repos/${{ github.repository }}/packages/container/client/versions/$vid" >/dev/null || true
+            done
+            echo "Pruned $((COUNT - 10)) old client container version(s)"
+          fi
