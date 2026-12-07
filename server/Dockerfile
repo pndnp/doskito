@@ -3,7 +3,7 @@ WORKDIR /app
 COPY package*.json ./
 COPY client/package.json ./client/package.json
 COPY server/package.json ./server/package.json
-RUN npm ci --workspace=doskito-server --ignore-scripts
+RUN npm ci --workspace=doskito-server --include-workspace-root --ignore-scripts
 WORKDIR /app/server
 COPY server/prisma.config.ts server/tsconfig.json server/tsconfig.build.json server/eslint.config.js server/.prettierrc.json ./
 COPY server/prisma ./prisma
